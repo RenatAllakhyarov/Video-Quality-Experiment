@@ -12,6 +12,5 @@ WORKDIR /workspace
 
 COPY video_quality /workspace/video_quality
 COPY pyproject.toml /workspace/pyproject.toml
-COPY tests /workspace/tests
 
 CMD ["python", "-m", "video_quality.cli", "run", "--config", "config/experiment.json"]
