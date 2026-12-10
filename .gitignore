@@ -3,10 +3,9 @@ video-tests/
 results/
 results_*/
 dataset/*.mp4
-dataset/*.mkv
+dataset/*.avi
+dataset/*.webm
 dataset/*.mov
-dataset/*.y4m
-dataset/*.yuv
 
 # Python caches and local environments
 __pycache__/

@@ -1,44 +1,112 @@
-# Эксперимент устойчивости PSNR/SSIM/VMAF
+# Video Quality Experiment
 
-В репозитории есть воспроизводимый CLI-пайплайн, который принимает manifest видео и конфигурацию, выполняет предобработку, кодирование H.264/H.265/AV1, расчёт PSNR/SSIM/VMAF и сохраняет журнал каждого запуска.
+A reproducible CLI pipeline for preprocessing source videos, encoding them with H.264, H.265, and AV1, and calculating PSNR, SSIM, and optional VMAF metrics.
 
-## Быстрый старт
+## Supported source formats
 
-1. Установить FFmpeg с `ffprobe` и сборкой `--enable-libvmaf`.
-2. Скопировать `config/experiment.example.json` в `config/experiment.json`.
-3. Заполнить `dataset/manifest.csv` по образцу, указав абсолютные пути и лицензии.
-4. Выполнить `python -m video_quality.cli check --config config/experiment.json`.
-5. Запустить `python -m video_quality.cli run --config config/experiment.json`.
+Place source videos in video-tests/. Automatic discovery accepts only:
 
-Результаты сохраняются в `results/`: копия конфигурации, `results.csv`, каталог каждого прогона, команда и stderr.
+- .mp4
+- .avi
+- .webm
+- .mov
 
-## Методические решения
+Other source formats are ignored. The pipeline may use other containers internally for generated artifacts.
 
-Референсом для обеих схем является исходное видео. В baseline кодируется исходник; в экспериментальной схеме сначала применяется преобразование, затем кодирование. Gamma использует проектную конвенцию `y = x^gamma` для нормированной яркости, контраст — линейное растяжение яркости 8-bit из `[x_min, x_max]` в `[0,255]`. Эти решения должны быть заменены только после получения или письменного согласования недостающей статьи Лосева.
+## Requirements
 
-VMAF является опциональным: если текущий FFmpeg не собран с libvmaf, PSNR/SSIM продолжают работать, а VMAF получает `null` с диагностикой в журнале.
+Use either Docker or a local Python installation.
 
-## Запуск через Docker Compose
+Docker requires Docker Desktop with Linux containers and Docker Compose.
 
-Docker-вариант изолирует Python и FFmpeg. Папка `video-tests` монтируется внутрь контейнера, а результаты сохраняются в проекте на компьютере.
+Local execution requires Python 3.11 or newer plus FFmpeg and ffprobe on PATH. FFmpeg must provide the encoders configured in config/experiment.json. VMAF additionally requires an FFmpeg build with libvmaf.
 
-Проверить окружение и тесты:
+## Configuration
 
-```powershell
-docker compose run --rm video-quality python -m video_quality.cli check --config config/experiment.json
-docker compose run --rm tests
-```
+The active configuration is config/experiment.json. The preserved dataset/manifest.csv file is used when auto_discover is disabled.
 
-Запустить эксперимент:
+Important settings:
 
-```powershell
-docker compose run --rm video-quality
-```
+- auto_discover scans dataset_dir when enabled.
+- dataset_dir and output_dir are resolved relative to the configuration file.
+- dataset_manifest is used when automatic discovery is disabled.
+- resume skips runs whose result already has status success.
+- metrics.vmaf enables VMAF.
+- metrics.vmaf_subsample evaluates every Nth frame; use 1 for final measurements.
+- preprocessing defines baseline, gamma, and contrast transformations.
+- encoders defines FFmpeg encoder names and options.
 
-Остановить текущий запуск можно `Ctrl+C`. Благодаря `resume: true` повторный запуск продолжит работу с последнего успешного результата.
+Review encoder availability and replace every VERIFY_LICENSE value with the actual source license before producing final research results.
 
-Проверить наличие контейнеров:
+## Run with Docker
 
-```powershell
-docker compose ps
-```
+Open PowerShell in the repository root and verify Docker:
+
+    docker --version
+    docker compose version
+    docker info
+
+Build the image:
+
+    docker compose build
+
+Check FFmpeg, ffprobe, and the active configuration:
+
+    docker compose run --rm video-quality python -m video_quality.cli check --config config/experiment.json
+
+Run the experiment:
+
+    docker compose run --rm video-quality
+
+Stop a run with Ctrl+C. When resume is enabled, running the same command again skips completed combinations.
+
+## Run locally
+
+Create and activate a virtual environment:
+
+    python -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+    python -m pip install --editable .
+
+Check the environment:
+
+    python -m video_quality.cli check --config config/experiment.json
+
+Run the experiment:
+
+    python -m video_quality.cli run --config config/experiment.json
+
+## Results
+
+The current configuration writes to results_all/. Each experiment produces:
+
+- config.json: exact snapshot of the supplied configuration.
+- results.csv: one summary row per video, preprocessing mode, and encoder.
+- a result.json file for each run.
+- an internal encoded.mkv result for each successful run.
+- command and metric logs for diagnostics.
+
+Inspect status counts in PowerShell:
+
+    Import-Csv results_all\results.csv | Group-Object status
+
+## VMAF
+
+VMAF is optional. Enable it under metrics in config/experiment.json and use vmaf_subsample 1 for final measurements. Use a separate output_dir when comparing runs with different metric settings. If FFmpeg lacks libvmaf, PSNR and SSIM continue and VMAF is recorded as unavailable.
+
+## Troubleshooting
+
+If Docker is unavailable, start Docker Desktop and wait for docker info to succeed.
+
+Encoding AV1 or 4K video can take a long time. Check active processes with:
+
+    Get-Process ffmpeg,python -ErrorAction SilentlyContinue
+
+Do not start a second experiment against the same output directory.
+
+When a video fails, inspect its result.json and command logs. A failed combination is recorded without stopping the remaining batch.
+
+To rebuild the image:
+
+    docker compose down
+    docker compose build --no-cache

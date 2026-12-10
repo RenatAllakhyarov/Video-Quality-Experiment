@@ -7,6 +7,3 @@ id,path,license,content_type
 5330876-hd_1920_1080_30fps,video-tests/5330876-hd_1920_1080_30fps.mp4,VERIFY_LICENSE,unknown
 7693478-hd_1920_1080_25fps,video-tests/7693478-hd_1920_1080_25fps.mp4,VERIFY_LICENSE,unknown
 9782491-uhd_3840_2160_24fps,video-tests/9782491-uhd_3840_2160_24fps.mp4,VERIFY_LICENSE,unknown
-FourPeople_1280x720_60,video-tests/FourPeople_1280x720_60.y4m,VERIFY_LICENSE,unknown
-Johnny_1280x720_60,video-tests/Johnny_1280x720_60.y4m,VERIFY_LICENSE,unknown
-KristenAndSara_1280x720_60,video-tests/KristenAndSara_1280x720_60.y4m,VERIFY_LICENSE,unknown
